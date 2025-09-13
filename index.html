@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FOTO CON VOZ</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, #1E3C72, #2A5298);
+      color: #fff;
+      padding: 20px;
+    }
+
+    .titulo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 25px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      transition: transform 0.3s ease;
+    }
+
+    .titulo:hover {
+      transform: scale(1.05);
+    }
+
+    .titulo h1 {
+      font-size: 1.5rem;
+      margin: 0;
+    }
+
+    video, canvas {
+      width: 80%;
+      max-width: 550px;
+      margin: 15px auto;
+      border-radius: 12px;
+      border: 3px solid #fff;
+      display: block;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+
+    button {
+      padding: 12px 25px;
+      font-size: 16px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #43e97b, #38f9d7);
+      border: none;
+      color: #000;
+      font-weight: bold;
+      border-radius: 30px;
+      margin-top: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      transform: scale(1.08);
+      box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+    }
+
+    div {
+      background: rgba(0,0,0,0.3);
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="titulo">
+    <h1>Para capturar la foro di <em>"foto"</em></h1>
+  </div>
+
+  <video id="video" autoplay playsinline></video>
+  <canvas id="canvas"></canvas>
+  <br>
+  <button id="descargar">Descargar Foto</button>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const btnDescargar = document.getElementById('descargar');
+
+    navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+      .then((stream) => {
+        video.srcObject = stream;
+      })
+      .catch((err) => {
+        alert("No se pudo acceder a la cámara: " + err);
+      });
+
+    function tomarFoto() {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    }
+
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const recognition = new SpeechRecognition();
+
+      recognition.lang = 'es-ES';
+      recognition.continuous = true;
+      recognition.interimResults = false;
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+        console.log("Escuchado:", transcript);
+        if (transcript.includes("foto")) {
+          tomarFoto();
+        }
+      };
+
+      recognition.onerror = (event) => {
+        console.error("Error en el reconocimiento de voz:", event.error);
+      };
+
+      recognition.start();
+    } else {
+      alert("Tu navegador no soporta la Web Speech API");
+    }
+
+    btnDescargar.addEventListener("click", () => {
+      const link = document.createElement('a');
+      link.download = 'foto.png';
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+  </script>
+</body>
+</html>
